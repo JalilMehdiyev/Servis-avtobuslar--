@@ -1,0 +1,396 @@
+<!doctype html><html><head><meta charset=utf8><meta name="robots" content="noindex,nofollow"><meta name="googlebot" content="noindex,nofollow"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>@layer claude-scrollbar{*{scrollbar-width:thin}html{scrollbar-color:rgb(128 128 128 / 50%) transparent}}</style></head><body><title>Servis Avtobusları</title><meta name="claude:viewport-fit-sides" content="cover"><style id="pagecss">
+/* Layout: sticky filter bar (zavod → növbə → axtarış) over a responsive grid of bus cards; details open inside each card. */
+:root{
+  --bg:#F1F4F7; --surface:#FFFFFF; --ink:#12202C; --muted:#586979; --line:#D8E0E7;
+  --accent:#0A6D96; --accent-ink:#FFFFFF; --accent-soft:#E0EFF5; --danger:#B3261E;
+  --plate-bg:#FFFFFF; --plate-ink:#12202C; --plate-strip:#0B5FA5; --shadow:0 1px 2px rgba(18,32,44,.06);
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0D151C; --surface:#15202A; --ink:#E7EDF2; --muted:#92A3B2; --line:#26343F;
+  --accent:#4DB3DB; --accent-ink:#06222E; --accent-soft:#12303D; --danger:#F2807A;
+  --plate-bg:#F2F5F7; --plate-ink:#12202C; --plate-strip:#0B5FA5; --shadow:none; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0D151C; --surface:#15202A; --ink:#E7EDF2; --muted:#92A3B2; --line:#26343F;
+  --accent:#4DB3DB; --accent-ink:#06222E; --accent-soft:#12303D; --danger:#F2807A;
+  --plate-bg:#F2F5F7; --plate-ink:#12202C; --plate-strip:#0B5FA5; --shadow:none; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header .wrap{padding-block:22px 14px;display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(1.5rem,4vw,2rem);line-height:1.15;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+.sub{margin:6px 0 0;color:var(--muted);max-width:60ch}
+.upd{display:inline-block;margin-top:8px;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.adminbox{display:flex;gap:8px;flex-wrap:wrap}
+.controls{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.controls .wrap{padding-block:10px 12px;display:grid;gap:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;max-width:100%}
+.seg button{border:0;background:transparent;padding:8px 14px;border-radius:7px;font-weight:600;color:var(--muted);display:inline-flex;gap:8px;align-items:center;white-space:nowrap;min-height:40px}
+.seg button .n{font-family:var(--mono);font-size:12px;font-weight:500;opacity:.8}
+.seg button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+.seg.big button{padding:9px 18px;font-size:16px}
+.search{position:relative;flex:1 1 280px;min-width:0}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.search input{width:100%;min-height:44px;padding:10px 12px 10px 38px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:16px}
+.search input::placeholder{color:var(--muted)}
+main.wrap{padding-block:16px 48px}
+.count{margin:0 0 12px;color:var(--muted);font-size:13.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px;min-width:0;box-shadow:var(--shadow)}
+.c-head{display:flex;gap:10px;justify-content:space-between;align-items:flex-start}
+.c-title{display:flex;gap:10px;align-items:flex-start;min-width:0}
+.no{flex:none;min-width:30px;height:30px;padding:0 6px;border-radius:8px;background:var(--accent-soft);color:var(--accent);font-family:var(--mono);font-weight:600;font-size:13px;display:grid;place-items:center}
+h3{margin:0;font-size:1.06rem;line-height:1.3;font-weight:650;overflow-wrap:anywhere}
+.chip{flex:none;font-size:11.5px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:2px 7px;white-space:nowrap}
+.veh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.plate{display:inline-flex;align-items:stretch;background:var(--plate-bg);color:var(--plate-ink);border:1.5px solid #243342;border-radius:5px;overflow:hidden;font-family:var(--mono);font-weight:600;font-size:14px;letter-spacing:.04em}
+.plate i{background:var(--plate-strip);color:#fff;font-style:normal;font-size:9px;padding:0 4px;display:grid;place-items:end center;padding-bottom:2px;letter-spacing:0}
+.plate b{font-weight:600;padding:2px 8px;white-space:nowrap}
+.brand{color:var(--muted);font-size:14px}
+.drv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;padding-top:10px;border-top:1px solid var(--line)}
+.lbl{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.dn{font-weight:600;overflow-wrap:anywhere}
+.ph{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tel{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 12px;border-radius:9px;background:var(--accent-soft);color:var(--accent);font-family:var(--mono);font-weight:600;text-decoration:none;font-size:15px;font-variant-numeric:tabular-nums}
+.iconbtn{width:40px;height:40px;border:1px solid var(--line);background:transparent;border-radius:9px;display:grid;place-items:center;color:var(--muted)}
+.times{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:13.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.times b{color:var(--ink);font-family:var(--mono);font-weight:600;font-size:13px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:40px;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:transparent;font-weight:600;display:inline-flex;gap:8px;align-items:center;text-decoration:none;color:var(--ink)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.btn svg{flex:none}
+.btn[data-act="toggle"] svg{transition:transform .15s}
+.btn[aria-expanded="true"] svg{transform:rotate(180deg)}
+.details{display:grid;gap:14px;padding-top:12px;border-top:1px solid var(--line)}
+.stops{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.stops li{display:grid;grid-template-columns:var(--cols);gap:10px;align-items:baseline;padding:7px 0;position:relative}
+.stops li+li{border-top:1px dashed var(--line)}
+.stops .t{font-family:var(--mono);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--accent)}
+.stops .t.e{color:var(--muted)}
+.stops .t.z{color:var(--line)}
+.stops .nm{overflow-wrap:anywhere}
+.stops .hd{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;padding-bottom:4px}
+.empty{grid-column:1/-1;text-align:center;padding:40px 16px;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:12px}
+.empty b{display:block;color:var(--ink);font-size:1.05rem;margin-bottom:4px}
+/* admin editor */
+.scrim{position:fixed;inset:0;background:rgba(5,12,18,.55);z-index:20;display:grid;place-items:start center;overflow:auto;padding:max(16px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.sheet{background:var(--surface);border:1px solid var(--line);border-radius:14px;width:min(640px,100%);padding:18px;display:grid;gap:14px}
+.sheet h2{margin:0;font-size:1.2rem}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fg .full{grid-column:1/-1}
+.f{display:grid;gap:4px;min-width:0}
+.f label{font-size:12.5px;font-weight:600;color:var(--muted)}
+.f input,.f select,.f textarea{width:100%;min-height:42px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);font-size:16px}
+.f textarea{min-height:190px;font-family:var(--mono);font-size:13.5px;line-height:1.6;resize:vertical}
+.hint{font-size:12.5px;color:var(--muted);margin:0}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0;min-width:0}
+legend{padding:0 6px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.foot{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.foot .grp{display:flex;gap:8px;flex-wrap:wrap}
+.err{color:var(--danger);font-size:13.5px;margin:0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:30;max-width:calc(100% - 32px)}
+@media (max-width:520px){.fg{grid-template-columns:minmax(0,1fr)}.seg.big{width:100%}.seg.big button{flex:1;justify-content:center}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><div id="root">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<div id="app"></div>
+<script id="dataset" type="application/json">{"updated":"","buses":[]}</script>
+<script id="main">
+(function(){
+"use strict";
+/* ===== AYAR: Google Sheets cədvəlinin "Vebdə dərc et → CSV" linkini dırnaqların arasına yazın ===== */
+var SHEET_CSV_URL="https://docs.google.com/spreadsheets/d/e/2PACX-1vT6xyp3zwKbJy41xxNw1KXhMQBjMy1F0d5lLo95lpE9pi45J6TDffY6L_l8nfWCqtOHBkTVLHsrliXQ/pub?gid=1940672903&single=true&output=csv";
+/* Ehtiyat: cədvəlin adi linkindəki ID (docs.google.com/spreadsheets/d/<ID>/edit) və vərəqin gid nömrəsi */
+var SHEET_ID="1x1j8qvAESj8egeXG7r7HmdW8LICHDMqI0P8csQT-L8g",SHEET_GID="1940672903";
+/* ================================================================================================== */
+var FACT=[{id:"nez",name:"NEZ"},{id:"azn",name:"AzərNeftYağ"}],SHIFTS=[8,12];
+var $=function(s,r){return (r||document).querySelector(s)};
+var data;
+try{data=JSON.parse($("#dataset").textContent)}catch(e){data={updated:"",buses:[]}}
+var unsaved=false;
+var app=$("#app");
+var st={f:"nez",s:8,q:"",edit:false,canEdit:false,artifact:null};
+var m=null;/* həmişə NEZ · 8 saatlıq ilə açılır */
+try{if(location.hash)history.replaceState(null,"",location.pathname+location.search)}catch(e){}
+if(m){st.f=m[1];st.s=+m[2]}
+var wantEdit=false;
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function fold(s){return String(s||"").replace(/[əƏ]/g,"e").replace(/[ıIİ]/g,"i").replace(/[öÖ]/g,"o").replace(/[üÜ]/g,"u").replace(/[şŞ]/g,"s").replace(/[çÇ]/g,"c").replace(/[ğĞ]/g,"g").toLowerCase()}
+var ICON={
+ search:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+ phone:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.2a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>',
+ copy:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
+ chev:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+ pin:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+ edit:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>'
+};
+
+function stops(route){
+  return String(route||"").split("\n").map(function(l){return l.trim()}).filter(Boolean).map(function(l){
+    var r=/^(\d{1,2}:\d{2})(?:\s*[–-]\s*(\d{1,2}:\d{2}))?\s+(.*)$/.exec(l);
+    return r?{t:r[1],e:r[2]||"",n:r[3]}:{t:"",e:"",n:l};
+  });
+}
+function hay(b){
+  var h=fold([b.no,b.line,b.brand,b.plate,b.driver,b.phone,b.route].join(" "));
+  return h+" "+h.replace(/[\s\-]/g,"");
+}
+function matches(b,q){
+  if(!q) return true;
+  var h=hay(b);
+  return fold(q).split(/\s+/).filter(Boolean).every(function(t){return h.indexOf(t)>-1||h.indexOf(t.replace(/-/g,""))>-1});
+}
+function telHref(p){return "tel:"+String(p).replace(/[^\d+]/g,"")}
+function plateHtml(p){return p?'<span class="plate" title="Dövlət qeydiyyat nişanı"><i>AZ</i><b>'+esc(p)+'</b></span>':""}
+function vehHtml(o){return '<div class="veh">'+plateHtml(o.plate)+(o.brand?'<span class="brand">'+esc(o.brand)+'</span>':"")+'</div>'}
+function phoneHtml(p){
+  if(!p) return "";
+  return '<div class="ph"><a class="tel" href="'+esc(telHref(p))+'">'+ICON.phone+esc(p)+'</a><button type="button" class="iconbtn" data-copy="'+esc(p)+'" aria-label="Nömrəni kopyala" title="Nömrəni kopyala">'+ICON.copy+'</button></div>';
+}
+function driverHtml(o){
+  return '<div class="drv"><span class="lbl">Sürücü</span><span class="dn">'+esc(o.driver||"—")+'</span>'+phoneHtml(o.phone)+'</div>';
+}
+function summary(s){
+  if(!s.length) return "";
+  var f=s[0],l=s[s.length-1],out=[];
+  if(f.t&&l.t&&s.length>1) out.push('Səhər <b>'+f.t+'</b> → <b>'+l.t+'</b>');
+  var ef=s.filter(function(x){return x.e});
+  if(ef.length>1) out.push('Axşam <b>'+ef[0].e+'</b> → <b>'+ef[ef.length-1].e+'</b>');
+  return out.length?'<div class="times">'+out.map(function(x){return "<span>"+x+"</span>"}).join("")+"</div>":"";
+}
+function timeline(s){
+  if(!s.length) return '<p class="hint">Marşrut məlumatı əlavə olunmayıb.</p>';
+  var hasT=s.some(function(x){return x.t}),hasE=s.some(function(x){return x.e});
+  var cols=(hasT?"54px ":"")+(hasE?"54px ":"")+"1fr";
+  var h='<ol class="stops" style="--cols:'+cols+'">';
+  if(hasT) h+='<li class="hd">'+'<span>Səhər</span>'+(hasE?'<span>Axşam</span>':"")+'<span>Dayanacaq</span></li>';
+  s.forEach(function(x){
+    h+='<li>'+(hasT?'<span class="t'+(x.t?"":" z")+'">'+(x.t||"–")+'</span>':"")+(hasE?'<span class="t e'+(x.e?"":" z")+'">'+(x.e||"–")+'</span>':"")+'<span class="nm">'+esc(x.n)+'</span></li>';
+  });
+  return h+"</ol>";
+}
+function factName(id){var f=FACT.filter(function(x){return x.id===id})[0];return f?f.name:id}
+
+function card(b,showOrigin){
+  var s=stops(b.route);
+  return '<article class="card" data-id="'+esc(b.id)+'">'+
+   '<div class="c-head"><div class="c-title">'+(b.no!=null&&b.no!==""?'<span class="no" title="Xətt nömrəsi">'+esc(b.no)+'</span>':"")+'<h3>'+esc(b.line||"Adsız xətt")+'</h3></div>'+
+   (showOrigin?'<span class="chip">'+esc(factName(b.factory))+' · '+b.shift+' saat</span>':"")+'</div>'+
+   vehHtml(b)+driverHtml(b)+summary(s)+
+   '<div class="actions"><button type="button" class="btn" data-act="toggle" aria-expanded="false">Marşrut '+ICON.chev+'</button>'+
+   (b.map?'<a class="btn" href="'+esc(b.map)+'" target="_blank" rel="noopener noreferrer">'+ICON.pin+'Xəritədə aç</a>':"")+
+   (st.edit?'<button type="button" class="btn" data-act="edit">'+ICON.edit+'Redaktə</button>':"")+'</div>'+
+   '<div class="details" hidden>'+timeline(s)+'</div></article>';
+}
+
+function counts(){
+  var c={};
+  data.buses.forEach(function(b){c[b.factory+"-"+b.shift]=(c[b.factory+"-"+b.shift]||0)+1});
+  return c;
+}
+function renderControls(){
+  var c=counts();
+  $("#tabs").innerHTML=FACT.map(function(f){
+    var n=(c[f.id+"-8"]||0)+(c[f.id+"-12"]||0);
+    return '<button type="button" role="tab" data-f="'+f.id+'" aria-selected="'+(st.f===f.id)+'">'+esc(f.name)+'</button>';
+  }).join("");
+  $("#shifts").innerHTML=SHIFTS.map(function(s){
+    return '<button type="button" role="tab" data-s="'+s+'" aria-selected="'+(st.s===s)+'">'+s+' saatlıq</button>';
+  }).join("");
+  $("#shifts").hidden=false;
+  $("#tabs").hidden=false;
+}
+function renderList(){
+  var q=st.q.trim(),list,pool=data.buses.filter(function(b){return b.factory===st.f&&b.shift===st.s});
+  var rn=/^(?:№|#|n|no\.?|nömrə|nomre|marşrut|marsrut|xətt|xett)?\s*(\d{1,3})\s*(?:-?\s*(?:ci|cı|cu|cü|ncı|nci|ncu|ncü))?(?:\s*(?:marşrut|marsrut|xətt|xett))?$/i.exec(q);
+  if(q&&rn){list=pool.filter(function(b){return b.no!=null&&String(b.no)===String(+rn[1])});if(!list.length)list=pool.filter(function(b){return matches(b,q)})}
+  else if(q) list=pool.filter(function(b){return matches(b,q)});
+  else list=pool;
+  $("#count").textContent=q?(factName(st.f)+' · '+st.s+' saatlıq · “'+q+'” üzrə '+list.length+' avtobus tapıldı'):(factName(st.f)+" · "+st.s+" saatlıq iş rejimi · "+list.length+" avtobus");
+  $("#list").innerHTML=list.length?list.map(function(b){return card(b,!!q)}).join(""):
+    (!data.buses.length?'<div class="empty"><b>'+(st.loadFail?"Məlumatları yükləmək alınmadı":"Məlumatlar yüklənir…")+'</b>'+(st.loadFail?"İnternet bağlantısını yoxlayıb səhifəni yeniləyin.":"")+'</div>':'<div class="empty"><b>'+(q?"Heç nə tapılmadı":"Bu bölmədə avtobus yoxdur")+'</b>'+(q?"Ərazinin, dayanacağın və ya dövlət nömrəsinin başqa yazılışını yoxlayın.":(st.edit?"“Yeni avtobus” düyməsi ilə əlavə edin.":""))+'</div>');
+}
+function renderAdmin(){
+  var box=$("#adminbox");
+  if(!st.canEdit){box.innerHTML="";return}
+  box.innerHTML='<button type="button" class="btn" id="btn-edit" aria-pressed="'+st.edit+'">'+ICON.edit+'Admin rejimi</button>'+(st.edit?'<button type="button" class="btn pri" id="btn-new">+ Yeni avtobus</button><button type="button" class="btn'+(unsaved?' pri':'')+'" id="btn-dl">Yenilənmiş faylı yüklə</button>'+(unsaved?'<span class="hint" style="flex-basis:100%;color:var(--danger)">Dəyişikliklər hələ fayla yazılmayıb. “Yenilənmiş faylı yüklə” düyməsini basın.</span>':''):"");
+}
+function renderUpd(){$("#upd").textContent=st.srcText||(data.updated?("Məlumatlar yenilənib: "+data.updated):"")}
+function renderAll(){renderAdmin();renderUpd();renderControls();renderList()}
+
+function toast(t){
+  var el=$("#toast");el.hidden=false;el.textContent=t;clearTimeout(toast.h);
+  toast.h=setTimeout(function(){el.hidden=true},2600);
+}
+function copyText(t){
+  function fb(){var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast("Nömrə kopyalandı")}catch(e){toast(t)}ta.remove()}
+  try{navigator.clipboard.writeText(t).then(function(){toast("Nömrə kopyalandı")},fb)}catch(e){fb()}
+}
+
+function openEditor(){}
+function closeEditor(){$("#modal").innerHTML=""}
+function downloadFile(){
+  var blob=new Blob([buildDoc()],{type:"text/html;charset=utf-8"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="Servis_Avtobuslari.html";
+  document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
+  unsaved=false;renderAdmin();toast("Fayl yükləndi. Növbəti dəfə bu yeni faylı açın.");
+}
+window.addEventListener("beforeunload",function(ev){if(unsaved){ev.preventDefault();ev.returnValue=""}});
+
+/* ---------- init ---------- */
+app.innerHTML=
+ '<header><div class="wrap"><div><h1>Servis avtobusları</h1><p class="sub">Marşrut, hərəkət saatları, avtobus və sürücü məlumatları. Zavodu və iş rejimini seçin və ya axtarın.</p><span class="upd" id="upd"></span></div><div class="adminbox" id="adminbox"></div></div></header>'+
+ '<div class="controls"><div class="wrap">'+
+ '<div class="row"><div class="seg big" id="tabs" role="tablist" aria-label="Zavod"></div><div class="seg" id="shifts" role="tablist" aria-label="İş rejimi"></div></div>'+
+ '<div class="row"><label class="search">'+ICON.search+'<input id="q" type="search" placeholder="Marşrut №, ərazi və ya dayanacaq" aria-label="Axtarış" autocomplete="off"></label></div>'+
+ '</div></div>'+
+ '<main class="wrap"><p class="count" id="count"></p><div class="grid" id="list"></div><p class="hint" id="why" hidden></p></main>'+
+ '<div id="modal"></div><div class="toast" id="toast" role="status" hidden></div>';
+renderAll();
+
+app.addEventListener("click",function(ev){
+  var t=ev.target.closest("button,a");if(!t) return;
+  if(t.dataset.f){st.f=t.dataset.f;renderControls();renderList();return}
+  if(t.dataset.s){st.s=+t.dataset.s;renderControls();renderList();return}
+  if(t.dataset.copy){copyText(t.dataset.copy);return}
+  if(t.id==="btn-edit"){st.edit=!st.edit;try{localStorage.setItem("srv-edit",st.edit?"1":"0")}catch(e){}renderAdmin();renderList();return}
+  if(t.id==="btn-new"){openEditor(null);return}
+  if(t.id==="btn-dl"){downloadFile();return}
+  var c=t.closest(".card");
+  if(t.dataset.act==="toggle"&&c){var d=$(".details",c),open=d.hidden;d.hidden=!open;t.setAttribute("aria-expanded",open)}
+  if(t.dataset.act==="edit"&&c){openEditor(c.dataset.id)}
+});
+$("#q").addEventListener("input",function(ev){st.q=ev.target.value;renderControls();renderList()});
+document.addEventListener("keydown",function(ev){if(ev.key==="Escape"&&$("#scrim"))closeEditor()});
+window.addEventListener("hashchange",function(){
+  var r=/^([\w-]+?)-(\d+)$/.exec((location.hash||"").slice(1));
+  if(r&&(r[1]!==st.f||+r[2]!==st.s)){st.f=r[1];st.s=+r[2];renderControls();renderList()}
+});
+
+/* İşçi versiyası: admin rejimi yoxdur. Məlumatlar Google Sheets cədvəlində dəyişdirilir. */
+/* ---------- Google Sheets: ən son məlumatı cədvəldən oxumaq ---------- */
+function parseCSV(t){
+  var rows=[],row=[],f="",q=false,i=0,c;
+  t=String(t).replace(/^﻿/,"");
+  for(;i<t.length;i++){
+    c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"') q=true;
+    else if(c===","){row.push(f);f=""}
+    else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;row.push(f);rows.push(row);row=[];f=""}
+    else f+=c;
+  }
+  if(f!==""||row.length){row.push(f);rows.push(row)}
+  return rows;
+}
+function hhmm(v){
+  var m=/^(\d{1,2})[:.](\d{2})(?::\d{2})?\s*([AaPp][Mm])?$/.exec(String(v||"").trim());
+  if(!m) return String(v||"").trim();
+  var h=+m[1];if(m[3]){var pm=/p/i.test(m[3]);if(pm&&h<12)h+=12;if(!pm&&h===12)h=0}
+  return (h<10?"0":"")+h+":"+m[2];
+}
+var COLS={factory:"zavod",shift:"rejim",no:"xett",line:"istiqamet",brand:"marka",plate:"dovlet",driver:"surucu",phone:"telefon",map:"xerite",
+  t:"seher",e:"axsam",stop:"dayanacaq"};
+function colIndex(head){
+  var h=head.map(function(x){return fold(x).replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()}),ix={};
+  Object.keys(COLS).forEach(function(k){
+    var key=COLS[k];
+    ix[k]=h.findIndex(function(x){return x.indexOf(key)===0});
+  });
+  return ix;
+}
+function slug(s){return fold(s).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"z"}
+function sheetToData(text){
+  var rows=parseCSV(text);
+  var hi=rows.findIndex(function(r){return r.some(function(x){return fold(x).trim()==="dayanacaq"})});
+  if(hi<0) throw new Error("başlıq tapılmadı");
+  var ix=colIndex(rows[hi]);
+  ["factory","shift","line","stop"].forEach(function(k){if(ix[k]<0) throw new Error("sütun yoxdur: "+COLS[k])});
+  var g=function(r,k){return ix[k]<0?"":String(r[ix[k]]==null?"":r[ix[k]]).trim()};
+  var out={updated:"",buses:[],factories:[],shifts:[]},cur=null,n=0;
+  rows.slice(hi+1).forEach(function(r){
+    if(!r.some(function(x){return String(x).trim()})) return;
+    if(g(r,"line")){
+      var fn=g(r,"factory")||(cur?factName0(cur.factory):""),sh=parseInt(g(r,"shift"),10)||(cur?cur.shift:0);
+      var fid={"nez":"nez","azerneftyag":"azn"}[slug(fn)]||slug(fn);
+      if(!out.factories.some(function(f){return f.id===fid})) out.factories.push({id:fid,name:fn});
+      if(out.shifts.indexOf(sh)<0) out.shifts.push(sh);
+      var no=g(r,"no");
+      cur={id:"s"+(++n),no:no===""?null:(/^\d+$/.test(no)?+no:no),line:g(r,"line"),brand:g(r,"brand"),plate:g(r,"plate"),driver:g(r,"driver"),phone:g(r,"phone"),map:g(r,"map"),factory:fid,shift:sh,route:"",_fn:fn};
+      out.buses.push(cur);
+    }
+    if(!cur) return;
+    var t=hhmm(g(r,"t")),e=hhmm(g(r,"e")),nm=g(r,"stop");
+    if(!nm&&!t&&!e) return;
+    var line=(t?t+(e?"–"+e:"")+" ":(e?e+" ":""))+nm;
+    cur.route+=(cur.route?"\n":"")+line.trim();
+  });
+  function factName0(id){var f=out.factories.filter(function(x){return x.id===id})[0];return f?f.name:""}
+  out.buses.forEach(function(b){delete b._fn});
+  out.shifts.sort(function(a,b){return a-b});
+  if(!out.buses.length) throw new Error("cədvəl boşdur");
+  return out;
+}
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+function fmtTime(ms){var d=new Date(ms);function z(n){return (n<10?"0":"")+n}return z(d.getDate())+"."+z(d.getMonth()+1)+"."+d.getFullYear()+", "+z(d.getHours())+":"+z(d.getMinutes())}
+function applySheet(d,text){
+  var ord=["nez","azn"];data={updated:data.updated,buses:d.buses};FACT=d.factories.slice().sort(function(a,b){var x=ord.indexOf(a.id),y=ord.indexOf(b.id);return (x<0?99:x)-(y<0?99:y)});SHIFTS=d.shifts;st.srcText=text;
+  if(!FACT.some(function(f){return f.id===st.f}))st.f=FACT[0].id;
+  if(SHIFTS.indexOf(st.s)<0)st.s=SHIFTS.filter(function(x){return data.buses.some(function(b){return b.factory===st.f&&b.shift===x})})[0]||SHIFTS[0];
+  renderAll();
+}
+/* Ehtiyat yol: cədvəlin adi linkindəki ID ilə (Paylaş → "Linki olan hər kəs: Baxış"). Fayl kompüterdən açılanda da işləyir. */
+function gvizText(cell){if(!cell)return "";if(cell.f!=null)return String(cell.f);return cell.v==null?"":String(cell.v)}
+function csvCell(s){s=String(s);return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
+function loadGviz(){
+  return new Promise(function(ok,bad){
+    if(!SHEET_ID){bad(new Error("ehtiyat yol üçün cədvəlin adi linki lazımdır"));return}
+    var cb="srvGviz"+Date.now(),s=document.createElement("script"),done=false;
+    var tm=setTimeout(function(){fin();bad(new Error("ehtiyat yol cavab vermədi"))},15000);
+    function fin(){done=true;clearTimeout(tm);try{delete window[cb]}catch(e){window[cb]=undefined}s.remove()}
+    window[cb]=function(res){if(done)return;fin();
+      try{
+        if(!res||res.status==="error"){throw new Error("Google: "+((res&&res.errors&&res.errors[0]&&(res.errors[0].detailed_message||res.errors[0].message))||"xəta"))}
+        var tb=res.table,lines=[tb.cols.map(function(c){return csvCell(c.label||"")}).join(",")];
+        tb.rows.forEach(function(r){lines.push((r.c||[]).map(function(c){return csvCell(gvizText(c))}).join(","))});
+        ok(lines.join("\n"));
+      }catch(e){bad(e)}
+    };
+    s.onload=function(){setTimeout(function(){if(done)return;fin();bad(new Error("Google cədvəli açmadı: Paylaş → \"Linki olan hər kəs: Baxış\" seçilməlidir"))},300)};
+    s.onerror=function(){if(done)return;fin();bad(new Error("ehtiyat yol: Google-a qoşulmaq alınmadı"))};
+    s.src="https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/gviz/tq?headers=1&gid="+encodeURIComponent(SHEET_GID)+"&tqx=out:json;responseHandler:"+cb+"&_="+Date.now();
+    document.head.appendChild(s);
+  });
+}
+function loadCsv(){
+  if(!SHEET_CSV_URL) return Promise.reject(new Error("CSV linki yoxdur"));
+  return fetch(SHEET_CSV_URL+(SHEET_CSV_URL.indexOf("?")>-1?"&":"?")+"_="+Date.now(),{cache:"no-store"})
+  .then(function(r){if(!r.ok)throw new Error("server cavabı "+r.status);return r.text()})
+  .then(function(t){sheetToData(t);return t});
+}
+function errText(e){if(e&&e.name==="TypeError")return navigator.onLine===false?"internet yoxdur":"brauzer Google cədvəlinə girişi blokladı (internet var)";return String(e&&e.message||e)}
+function loadSheet(){
+  if(!SHEET_CSV_URL&&!SHEET_ID) return;
+  var c=null;try{c=JSON.parse(store("srv-cache")||"null")}catch(e){}
+  if(c&&c.data&&c.data.buses&&c.data.buses.length) applySheet(c.data,"Son yüklənmiş məlumat: "+fmtTime(c.at));
+  var first=null;
+  (SHEET_ID?loadGviz():Promise.reject(null)).then(function(x){sheetToData(x);return x}).catch(function(e){first=e;if(e&&window.console)console.warn("Əsas yol alınmadı:",e);return loadCsv()})
+  .then(function(t){var d=sheetToData(t),now=Date.now();store("srv-cache",JSON.stringify({at:now,data:d}));applySheet(d,"Ən son məlumat göstərilir ("+fmtTime(now)+")")})
+  .catch(function(e){if(window.console)console.warn("Cədvəl yüklənmədi:",e);
+    var why="Cədvəl oxunmadı: "+(first?errText(first)+"; ":"")+errText(e);
+    st.srcText=why+". "+(st.srcText||(data.updated?"Məlumatlar yenilənib: "+data.updated:""));st.loadFail=true;renderUpd();renderList()});
+}
+window.SRV={sheetToData:sheetToData};
+loadSheet();
+})();
+</script>
+</div></body></html>
