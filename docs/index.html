@@ -212,10 +212,11 @@ function renderControls(){
 function renderList(){
   var q=st.q.trim(),list,pool=data.buses.filter(function(b){return b.factory===st.f&&b.shift===st.s});
   var rn=/^(?:№|#|n|no\.?|nömrə|nomre|marşrut|marsrut|xətt|xett)?\s*(\d{1,3})\s*(?:-?\s*(?:ci|cı|cu|cü|ncı|nci|ncu|ncü))?(?:\s*(?:marşrut|marsrut|xətt|xett))?$/i.exec(q);
-  if(q&&rn){list=pool.filter(function(b){return b.no!=null&&String(b.no)===String(+rn[1])});if(!list.length)list=pool.filter(function(b){return matches(b,q)})}
+  var byNo=false;
+  if(q&&rn){list=data.buses.filter(function(b){return b.no!=null&&String(b.no)===String(+rn[1])});if(list.length)byNo=true;else list=pool.filter(function(b){return matches(b,q)})}
   else if(q) list=pool.filter(function(b){return matches(b,q)});
   else list=pool;
-  $("#count").textContent=q?(factName(st.f)+' · '+st.s+' saatlıq · “'+q+'” üzrə '+list.length+' avtobus tapıldı'):(factName(st.f)+" · "+st.s+" saatlıq iş rejimi · "+list.length+" avtobus");
+  $("#count").textContent=byNo?('“'+(+rn[1])+'” nömrəli marşrut (bütün zavodlar və rejimlər üzrə) · '+list.length+' avtobus tapıldı'):q?(factName(st.f)+' · '+st.s+' saatlıq · “'+q+'” üzrə '+list.length+' avtobus tapıldı'):(factName(st.f)+" · "+st.s+" saatlıq iş rejimi · "+list.length+" avtobus");
   $("#list").innerHTML=list.length?list.map(function(b){return card(b,!!q)}).join(""):
     (!data.buses.length?'<div class="empty"><b>'+(st.loadFail?"Məlumatları yükləmək alınmadı":"Məlumatlar yüklənir…")+'</b>'+(st.loadFail?"İnternet bağlantısını yoxlayıb səhifəni yeniləyin.":"")+'</div>':'<div class="empty"><b>'+(q?"Heç nə tapılmadı":"Bu bölmədə avtobus yoxdur")+'</b>'+(q?"Ərazinin, dayanacağın və ya dövlət nömrəsinin başqa yazılışını yoxlayın.":(st.edit?"“Yeni avtobus” düyməsi ilə əlavə edin.":""))+'</div>');
 }
